@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Countries Map Viewer</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .map-container {
+            text-align: center;
+            margin: 30px 0;
+            position: relative;
+        }
+        .map-image {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            transition: transform 0.3s ease;
+        }
+        .map-image:hover {
+            transform: scale(1.02);
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #545b62;
+            transform: translateY(-2px);
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            color: #666;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌍 Interactive Countries Map</h1>
+        <p class="subtitle">Static map generated dynamically by Python</p>
+        
+        <div class="map-container">
+            <div class="loading" id="loading">Loading map...</div>
+            <img id="mapImage" src="http://localhost:5000/map.png" 
+                 alt="World Map with Highlighted Countries" 
+                 class="map-image"
+                 onload="hideLoading()"
+                 onerror="showError()">
+        </div>
+        
+        <div class="controls">
+            <button class="btn btn-primary" onclick="refreshMap()">🔄 Refresh Map</button>
+            <a href="http://localhost:5000/api/countries/China,India,Russia,Canada" 
+               class="btn btn-secondary" target="_blank">🎯 Custom Map</a>
+            <button class="btn btn-secondary" onclick="downloadMap()">💾 Download</button>
+        </div>
+    </div>
+
+    <script>
+        function refreshMap() {
+            const img = document.getElementById('mapImage');
+            const loading = document.getElementById('loading');
+            
+            loading.style.display = 'block';
+            img.style.opacity = '0.5';
+            
+            // Add timestamp to force refresh
+            img.src = `http://localhost:5000/map.png?t=${new Date().getTime()}`;
+        }
+        
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('mapImage').style.opacity = '1';
+        }
+        
+        function showError() {
+            document.getElementById('loading').innerHTML = '❌ Error loading map. Make sure Python server is running on port 5000.';
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('loading').style.color = 'red';
+        }
+        
+        function downloadMap() {
+            const link = document.createElement('a');
+            link.href = 'http://localhost:5000/map.png';
+            link.download = 'highlighted_countries_map.png';
+            link.click();
+        }
+    </script>
+</body>
+</html>
