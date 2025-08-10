@@ -78,7 +78,7 @@ html_template = """
             margin-top: 10px;
         }
         .country-tag {
-            background-color: #ff4444;
+            background-color: #88E788;
             color: white;
             padding: 4px 8px;
             border-radius: 4px;
@@ -105,7 +105,7 @@ html_template = """
                     <span class="country-tag">{{ country }}</span>
                 {% endfor %}
             </div>
-            <p style="margin-top: 15px;">The highlighted countries appear in <span style="color: #ff4444; font-weight: bold;">red</span>, while other countries are shown in light gray.</p>
+            <p style="margin-top: 15px;">The highlighted countries appear in <span style="color: #88E788; font-weight: bold;">green</span>, while other countries are shown in light gray.</p>
         </div>
     </div>
 </body>
@@ -141,12 +141,12 @@ def create_static_map(country_list, width=15, height=10, dpi=150):
         fig, ax = plt.subplots(1, 1, figsize=(width, height), dpi=dpi)
         
         # Plot all countries in light gray first
-        world.plot(ax=ax, color='#d3d3d3', edgecolor='white', linewidth=0.5, alpha=0.6)
+        world.plot(ax=ax, color='#d3d3d3', edgecolor='black', linewidth=0.5, alpha=0.6)
         
         # Plot highlighted countries in red
         highlighted_countries = world[world['highlighted']]
         if not highlighted_countries.empty:
-            highlighted_countries.plot(ax=ax, color='#ff4444', edgecolor='black', linewidth=0.8)
+            highlighted_countries.plot(ax=ax, color='#88E788', edgecolor='black', linewidth=0.8)
         
         # Customize the map
         #ax.set_title('Highlighted Countries Map', fontsize=20, fontweight='bold', pad=20)
@@ -202,6 +202,5 @@ if __name__ == '__main__':
     print("🚀 Starting Flask server...")
     print("📍 Main page: http://localhost:5000/")
     print("🖼️ Direct image: http://localhost:5000/map.png")
-    print("🎯 Custom countries: http://localhost:5000/api/countries/France,Spain,Italy")
     
     app.run(debug=True, host='0.0.0.0', port=5000)
