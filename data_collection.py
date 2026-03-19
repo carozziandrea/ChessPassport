@@ -6,7 +6,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from bs4 import BeautifulSoup
 
-def countries_list():
+def countries_list(username):
 
     # Setup Chrome to stay open after script runs (optional, for debugging)
     chrome_options = Options()
@@ -22,7 +22,7 @@ def countries_list():
 
     driver = webdriver.Chrome(options=chrome_options)
 
-    driver.get("https://www.chess.com/member/tanderix/awards")
+    driver.get(f"https://www.chess.com/member/{username}/awards")
 
     wait = WebDriverWait(driver, 10)
 

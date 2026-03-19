@@ -1,9 +1,10 @@
-from flask import Flask, send_file, render_template_string, session
+from flask import Flask, send_file, render_template_string, session, request, redirect
 import geopandas as gpd
 import matplotlib.pyplot as plt
 import matplotlib
 import io
 import requests
+import time
 import data_collection
 import my_secrets
 
@@ -12,6 +13,66 @@ matplotlib.use('Agg')
 
 app = Flask(__name__)
 app.secret_key = my_secrets.secrets['flask_secret_key']
+
+home_template = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chess Passport</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        h1 { color: #333; margin-bottom: 10px; }
+        p { color: #666; margin-bottom: 30px; }
+        input[type="text"] {
+            padding: 12px 16px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            width: 250px;
+        }
+        button {
+            padding: 12px 24px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover { background-color: #0056b3; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Chess Passport</h1>
+        <p>Enter a Chess.com username to see their passport map</p>
+        <form action="/" method="get">
+            <input type="text" name="user" placeholder="Chess.com username" required>
+            <button type="submit">Search</button>
+        </form>
+    </div>
+</body>
+</html>
+"""
+
 html_template = """
 <!DOCTYPE html>
 <html lang="en">
@@ -88,12 +149,17 @@ html_template = """
 </head>
 <body>
     <div class="container">
-        <h1>🗺️ Highlighted Countries Map</h1>
-        
+        <h1>Chess Passport - {{ username }}</h1>
+
+        <div style="text-align: center; margin-bottom: 20px;">
+            <form action="/" method="get" style="display: inline;">
+                <input type="text" name="user" placeholder="Chess.com username" value="{{ username }}" style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px;">
+                <button type="submit" class="refresh-btn" style="margin-top: 0;">Search</button>
+            </form>
+        </div>
+
         <div class="map-container">
-            <img src="/map.png" alt="World Map with Highlighted Countries" class="map-image">
-            <br>
-            <a href="javascript:location.reload()" class="refresh-btn">🔄 Refresh Map</a>
+            <img src="/map.png?t={{ cache_bust }}" alt="World Map with Highlighted Countries" class="map-image">
         </div>
         
         <div class="info">
@@ -111,6 +177,17 @@ html_template = """
 </html>
 """
 
+
+COUNTRY_NAME_MAP = {
+    "United States": "United States of America",
+    "Türkiye": "Turkey",
+    "Czech Republic": "Czechia",
+    "Bosnia-Herzegovina": "Bosnia and Herz.",
+    "DR Congo": "Dem. Rep. Congo",
+    "Dominican Republic": "Dominican Rep.",
+    "Ivory Coast": "Côte d'Ivoire",
+    "Trinidad/Tobago": "Trinidad and Tobago",
+}
 
 def create_static_map(country_list, width=15, height=10, dpi=150):
     """Create a static map image with highlighted countries"""
@@ -133,8 +210,11 @@ def create_static_map(country_list, width=15, height=10, dpi=150):
             row.get('name') or 
             "Unknown", axis=1)
         
+        # Translate Chess.com names to GeoJSON names
+        mapped_list = [COUNTRY_NAME_MAP.get(c, c) for c in country_list]
+
         # Create highlighting column
-        world['highlighted'] = world['country_name'].isin(country_list)
+        world['highlighted'] = world['country_name'].isin(mapped_list)
         
         # Create the plot
         fig, ax = plt.subplots(1, 1, figsize=(width, height), dpi=dpi)
@@ -175,14 +255,8 @@ def create_static_map(country_list, width=15, height=10, dpi=150):
 def serve_map():
     """Serve the map image"""
     countries_to_highlight = session.get('countries_list', [])
-    
-    # Fallback if session is empty
-    if not countries_to_highlight:
-        countries_to_highlight = data_collection.countries_list()
-        session['countries_list'] = countries_to_highlight
-    
     img_buffer = create_static_map(countries_to_highlight)
-    
+
     if img_buffer:
         return send_file(img_buffer, mimetype='image/png', as_attachment=False)
     else:
@@ -191,11 +265,14 @@ def serve_map():
 @app.route('/')
 def index():
     """Serve the HTML page"""
-    countries_to_highlight = data_collection.countries_list()
+    username = request.args.get('user', '')
+
+    if not username:
+        return render_template_string(home_template)
+
+    countries_to_highlight = data_collection.countries_list(username)
     session['countries_list'] = countries_to_highlight
-    session['countries_hash'] = hash(str(countries_to_highlight))
-    # Pass the countries to the template
-    return render_template_string(html_template, countries=countries_to_highlight)
+    return render_template_string(html_template, countries=countries_to_highlight, username=username, cache_bust=int(time.time()))
 
 if __name__ == '__main__':
     print("🚀 Starting Flask server...")
