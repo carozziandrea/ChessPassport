@@ -8,6 +8,8 @@ wheels/
 .python-version
 output.html
 secrets.py
+my_secrets.py
+.env
 
 # Generated files
 highlighted_countries_map.html
