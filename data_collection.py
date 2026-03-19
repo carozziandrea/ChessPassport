@@ -5,7 +5,6 @@ from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from bs4 import BeautifulSoup
-import geopandas as gpd
 
 def countries_list():
 
@@ -24,7 +23,6 @@ def countries_list():
     driver = webdriver.Chrome(options=chrome_options)
 
     driver.get("https://www.chess.com/member/tanderix/awards")
-    #driver.maximize_window()
 
     wait = WebDriverWait(driver, 10)
 
@@ -47,28 +45,12 @@ def countries_list():
 
 
     soup = BeautifulSoup(html_content, 'html.parser')
-    span = soup.select('span', class_='award-item-name')
-
     divs = soup.find_all('div', class_='award-item-img-container')
 
-    count = 0
     countries = []
     for d in divs:
         has_image = d.find('img')
         if has_image:
-            count += 1
             countries.append(has_image.get('alt'))
 
-    print(count)
-
-    # Ottieni solo il testo contenuto
-    for ele in span:
-        testo = ele.text.strip()
-        #print(f'Testo: {testo}')
-
     return countries
-
-
-
-# Close the browser if you want
-# driver.quit()

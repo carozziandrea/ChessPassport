@@ -9,5 +9,8 @@ wheels/
 output.html
 secrets.py
 
+# Generated files
+highlighted_countries_map.html
+
 # Virtual environments
 .venv

@@ -4,7 +4,6 @@ import matplotlib.pyplot as plt
 import matplotlib
 import io
 import requests
-import json
 import data_collection
 import my_secrets
 
