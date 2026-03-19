@@ -1,15 +1,8 @@
-from flask import Flask, send_file, render_template_string, session, request, redirect
-import geopandas as gpd
-import matplotlib.pyplot as plt
-import matplotlib
-import io
+from flask import Flask, render_template_string, session, request
+import folium
 import requests
-import time
 import data_collection
 import my_secrets
-
-# Use non-interactive backend for server environments
-matplotlib.use('Agg')
 
 app = Flask(__name__)
 app.secret_key = my_secrets.secrets['flask_secret_key']
@@ -79,7 +72,7 @@ html_template = """
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Highlighted Countries Map</title>
+    <title>Chess Passport - {{ username }}</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -104,9 +97,9 @@ html_template = """
             text-align: center;
             margin: 20px 0;
         }
-        .map-image {
-            max-width: 100%;
-            height: auto;
+        .map-container iframe {
+            width: 100%;
+            height: 600px;
             border: 2px solid #ddd;
             border-radius: 5px;
             box-shadow: 0 4px 8px rgba(0,0,0,0.2);
@@ -159,9 +152,9 @@ html_template = """
         </div>
 
         <div class="map-container">
-            <img src="/map.png?t={{ cache_bust }}" alt="World Map with Highlighted Countries" class="map-image">
+            <iframe src="/map?user={{ username }}" frameborder="0"></iframe>
         </div>
-        
+
         <div class="info">
             <h3>Featured Countries ({{ countries|length }} total):</h3>
             <p>This map highlights:</p>
@@ -189,78 +182,69 @@ COUNTRY_NAME_MAP = {
     "Trinidad/Tobago": "Trinidad and Tobago",
 }
 
-def create_static_map(country_list, width=15, height=10, dpi=150):
-    """Create a static map image with highlighted countries"""
-    
-    # Download world GeoJSON data
-    world_geojson_url = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson'
-    
-    try:
-        response = requests.get(world_geojson_url)
-        geojson_data = response.json()
-        
-        # Convert to GeoDataFrame
-        world = gpd.GeoDataFrame.from_features(geojson_data['features'])
-        
-        # Get country names (handle different property names)
-        world['country_name'] = world.apply(lambda row: 
-            row.get('NAME') or 
-            row.get('NAME_EN') or 
-            row.get('admin') or 
-            row.get('name') or 
-            "Unknown", axis=1)
-        
-        # Translate Chess.com names to GeoJSON names
-        mapped_list = [COUNTRY_NAME_MAP.get(c, c) for c in country_list]
+GEOJSON_URL = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson'
 
-        # Create highlighting column
-        world['highlighted'] = world['country_name'].isin(mapped_list)
-        
-        # Create the plot
-        fig, ax = plt.subplots(1, 1, figsize=(width, height), dpi=dpi)
-        
-        # Plot all countries in light gray first
-        world.plot(ax=ax, color='#d3d3d3', edgecolor='black', linewidth=0.5, alpha=0.6)
-        
-        # Plot highlighted countries in red
-        highlighted_countries = world[world['highlighted']]
-        if not highlighted_countries.empty:
-            highlighted_countries.plot(ax=ax, color='#88E788', edgecolor='black', linewidth=0.8)
-        
-        # Customize the map
-        #ax.set_title('Highlighted Countries Map', fontsize=20, fontweight='bold', pad=20)
-        ax.axis('off')  # Remove axes
-        
-        # Set world bounds to prevent excessive white space
-        ax.set_xlim(-180, 180)
-        ax.set_ylim(-90, 90)
-        
-        # Remove margins
-        plt.tight_layout(pad=0.1)
-        
-        # Save to BytesIO object
-        img_buffer = io.BytesIO()
-        plt.savefig(img_buffer, format='png', bbox_inches='tight', 
-                   facecolor='white', edgecolor='none', dpi=dpi)
-        img_buffer.seek(0)
-        plt.close(fig)  # Free memory
-        
-        return img_buffer
-        
+
+def create_folium_map(country_list):
+    """Create an interactive Folium map with highlighted countries."""
+    mapped_set = {COUNTRY_NAME_MAP.get(c, c) for c in country_list}
+
+    try:
+        response = requests.get(GEOJSON_URL)
+        geojson_data = response.json()
     except Exception as e:
-        print(f"Error creating map: {e}")
+        print(f"Error fetching GeoJSON: {e}")
         return None
 
-@app.route('/map.png')
-def serve_map():
-    """Serve the map image"""
-    countries_to_highlight = session.get('countries_list', [])
-    img_buffer = create_static_map(countries_to_highlight)
+    m = folium.Map(location=[20, 0], zoom_start=2, tiles='cartodbpositron')
 
-    if img_buffer:
-        return send_file(img_buffer, mimetype='image/png', as_attachment=False)
+    def style_function(feature):
+        props = feature.get('properties', {})
+        name = props.get('NAME') or props.get('NAME_EN') or props.get('admin') or props.get('name') or ''
+        if name in mapped_set:
+            return {
+                'fillColor': '#88E788',
+                'color': 'black',
+                'weight': 0.8,
+                'fillOpacity': 0.7,
+            }
+        return {
+            'fillColor': '#d3d3d3',
+            'color': 'black',
+            'weight': 0.5,
+            'fillOpacity': 0.4,
+        }
+
+    def highlight_function(feature):
+        return {
+            'weight': 2,
+            'fillOpacity': 0.85,
+        }
+
+    folium.GeoJson(
+        geojson_data,
+        style_function=style_function,
+        highlight_function=highlight_function,
+        tooltip=folium.GeoJsonTooltip(fields=['NAME'], aliases=['Country:']),
+    ).add_to(m)
+
+    return m.get_root().render()
+
+
+@app.route('/map')
+def serve_map():
+    """Serve the interactive Folium map as HTML."""
+    username = request.args.get('user', '')
+    if username:
+        country_list = data_collection.countries_list(username)
     else:
-        return "Error generating map", 500
+        country_list = session.get('countries_list', [])
+
+    html = create_folium_map(country_list)
+    if html:
+        return html
+    return "Error generating map", 500
+
 
 @app.route('/')
 def index():
@@ -272,11 +256,11 @@ def index():
 
     countries_to_highlight = data_collection.countries_list(username)
     session['countries_list'] = countries_to_highlight
-    return render_template_string(html_template, countries=countries_to_highlight, username=username, cache_bust=int(time.time()))
+    return render_template_string(html_template, countries=countries_to_highlight, username=username)
+
 
 if __name__ == '__main__':
-    print("🚀 Starting Flask server...")
-    print("📍 Main page: http://localhost:5000/")
-    print("🖼️ Direct image: http://localhost:5000/map.png")
-    
+    print("Starting Flask server...")
+    print("Main page: http://localhost:5000/")
+
     app.run(debug=True, host='0.0.0.0', port=5000)
