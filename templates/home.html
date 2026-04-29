@@ -4,53 +4,129 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chess Passport</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
     <style>
         body {
-            font-family: Arial, sans-serif;
+            font-family: 'Outfit', sans-serif;
             margin: 0;
             padding: 20px;
-            background-color: #f5f5f5;
+            background-color: #0f0f11;
+            background-image: radial-gradient(circle at top right, #1a1a2e, #0f0f11);
+            color: #fff;
             display: flex;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
         }
         .container {
-            background: white;
-            padding: 40px;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            background: rgba(30, 30, 34, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 50px 40px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
             text-align: center;
+            max-width: 450px;
+            width: 100%;
         }
-        h1 { color: #333; margin-bottom: 10px; }
-        p { color: #666; margin-bottom: 30px; }
+        h1 { 
+            font-weight: 800; 
+            margin-bottom: 10px; 
+            background: linear-gradient(90deg, #7fa650, #a3d160);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2.8em;
+            margin-top: 0;
+        }
+        p { color: #a1a1aa; margin-bottom: 30px; font-weight: 300; font-size: 16px;}
+        form { display: flex; flex-direction: column; gap: 15px; }
         input[type="text"] {
-            padding: 12px 16px;
-            border: 2px solid #ddd;
-            border-radius: 5px;
+            padding: 14px 20px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
             font-size: 16px;
-            width: 250px;
+            color: #fff;
+            font-family: 'Outfit', sans-serif;
+            outline: none;
+            transition: all 0.3s;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        input[type="text"]:focus {
+            border-color: #7fa650;
+            box-shadow: 0 0 0 2px rgba(127, 166, 80, 0.2);
         }
         button {
-            padding: 12px 24px;
-            background-color: #007bff;
+            padding: 14px 24px;
+            background: linear-gradient(135deg, #7fa650, #5c7e3a);
             color: white;
             border: none;
-            border-radius: 5px;
+            border-radius: 8px;
             font-size: 16px;
+            font-weight: 600;
             cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-family: 'Outfit', sans-serif;
+            width: 100%;
         }
-        button:hover { background-color: #0056b3; }
+        button:hover { 
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(127, 166, 80, 0.4);
+        }
+        button:disabled { opacity: 0.7; cursor: not-allowed; transform: none; box-shadow: none; }
+        
+        .loader-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            height: 30px;
+        }
+        .loader {
+            display: none;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top: 3px solid #7fa650;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        #loading-text { display: none; color: #a3d160; font-weight: 600; font-size: 15px; }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>Chess Passport</h1>
-        <p>Enter a Chess.com username to see their passport map</p>
+        <p>Enter a Chess.com username to map their global passport collection.</p>
         <form action="/" method="get">
             <input type="text" name="user" placeholder="Chess.com username" required>
-            <button type="submit">Search</button>
+            <button type="submit" id="submit-btn">Explore Passports</button>
         </form>
+        <div class="loader-container">
+            <div class="loader" id="loader"></div>
+            <div id="loading-text">Fetching data from Chess.com...</div>
+        </div>
     </div>
 </body>
+<script>
+    document.querySelector('form').addEventListener('submit', function() {
+        document.getElementById('loader').style.display = 'block';
+        document.getElementById('loading-text').style.display = 'block';
+        const btn = document.getElementById('submit-btn');
+        btn.disabled = true;
+        btn.innerText = 'Searching...';
+    });
+
+    // Reset UI when navigating back using the browser's Back button
+    window.addEventListener('pageshow', function(event) {
+        document.getElementById('loader').style.display = 'none';
+        document.getElementById('loading-text').style.display = 'none';
+        const btn = document.getElementById('submit-btn');
+        btn.disabled = false;
+        btn.innerText = 'Explore Passports';
+    });
+</script>
 </html>
